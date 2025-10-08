@@ -1,0 +1,168 @@
+body {
+    background-color: #f8f9fa;
+}
+
+.container {
+    max-width: 1200px;
+}
+
+.card {
+    box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+    margin-bottom: 20px;
+}
+
+.card-header {
+    background-color: #f8f9fa;
+    border-bottom: 1px solid #dee2e6;
+    font-weight: bold;
+}
+
+.list-group-item {
+    border: 1px solid #dee2e6;
+    margin-bottom: 5px;
+    border-radius: 4px;
+}
+
+.list-group-item:hover {
+    background-color: #f8f9fa;
+    cursor: pointer;
+}
+
+.spec-item {
+    padding: 15px;
+    margin-bottom: 10px;
+    background-color: #fff;
+    border: 1px solid #dee2e6;
+    border-radius: 4px;
+}
+
+.spec-item:hover {
+    background-color: #f8f9fa;
+}
+
+.spec-title {
+    font-weight: bold;
+    color: #0d6efd;
+}
+
+.spec-content {
+    margin-top: 10px;
+    color: #6c757d;
+}
+
+.relationship-item {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 10px;
+    background-color: #fff;
+    border: 1px solid #dee2e6;
+    border-radius: 4px;
+    margin-bottom: 5px;
+}
+
+.relationship-item:hover {
+    background-color: #f8f9fa;
+}
+
+.relationship-type {
+    color: #0d6efd;
+    font-weight: bold;
+}
+
+.relationship-target {
+    color: #6c757d;
+}
+
+/* 添加border-left相关样式 */
+.border-left-primary {
+    border-left: 4px solid var(--primary-color) !important;
+}
+
+.border-left-success {
+    border-left: 4px solid var(--success-color) !important;
+}
+
+.border-left-warning {
+    border-left: 4px solid var(--warning-color) !important;
+}
+
+.border-left-info {
+    border-left: 4px solid var(--accent-color) !important;
+}
+
+/* 为带有border-left的元素添加左侧padding */
+[class*="border-left-"] {
+    padding-left: 1rem !important;
+}
+
+/* 实体解析样式 */
+.entity-card {
+    transition: all 0.2s ease-in-out;
+}
+
+.entity-card:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 4px 8px rgba(0,0,0,0.1);
+}
+
+.entity-name {
+    color: #0066cc !important;
+    font-weight: 500;
+    display: flex;
+    align-items: center;
+    width: 100%;
+    text-align: left;
+}
+
+.entity-name:hover {
+    color: #004080 !important;
+}
+
+.entity-name::after {
+    content: "\f078";
+    font-family: "Font Awesome 5 Free";
+    font-weight: 900;
+    margin-left: auto;
+    transition: transform 0.2s ease;
+}
+
+.entity-name:not(.collapsed)::after {
+    transform: rotate(180deg);
+}
+
+.sentence-explanation {
+    border-radius: 6px;
+}
+
+.concept-badge {
+    transition: transform 0.1s ease;
+}
+
+.concept-badge:hover {
+    transform: scale(1.05);
+}
+
+/* 实体解析的隔行变色 */
+.entity-card:nth-child(odd) {
+    background-color: #f8f9fa;
+}
+
+.entity-card:nth-child(even) {
+    background-color: #f0f4f8;
+}
+
+/* 确保实体可折叠部分有适当的过渡效果 */
+.collapse {
+    transition: height 0.35s ease;
+}
+
+/* 相关实体标签样式 */
+.related-entity-item {
+    transition: all 0.2s ease;
+}
+
+.related-entity-item:hover {
+    background-color: #e9ecef;
+    cursor: pointer;
+} 

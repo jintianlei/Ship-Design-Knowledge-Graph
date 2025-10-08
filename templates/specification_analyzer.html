@@ -1,0 +1,861 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>规范深度解析</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.1.3/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/echarts@5.4.0/dist/echarts.min.css">
+    <!-- 添加jQuery库 -->
+    <script src="https://cdn.jsdelivr.net/npm/jquery@3.6.0/dist/jquery.min.js"></script>
+    <style>
+        .highlight {
+            background-color: #ffffcc;
+            font-weight: bold;
+        }
+        .card {
+            margin-bottom: 15px;
+        }
+        .keyword-badge {
+            margin-right: 5px;
+            margin-bottom: 5px;
+            background-color: #6c757d;
+        }
+        .entity-badge {
+            margin-right: 5px;
+            margin-bottom: 5px;
+            background-color: #28a745;
+        }
+        .constraint-alert {
+            border-left: 4px solid #dc3545;
+            padding-left: 10px;
+        }
+        /* 智能重点解析样式 */
+        .key-point-card {
+            border-left: 5px solid #007bff;
+            margin-bottom: 15px;
+            box-shadow: 0 2px 5px rgba(0,0,0,0.1);
+        }
+        .key-point-type {
+            font-weight: bold;
+            display: inline-block;
+            padding: 2px 8px;
+            border-radius: 3px;
+            font-size: 0.85em;
+            margin-right: 10px;
+        }
+        .key-point-type-prohibit {
+            background-color: #f8d7da;
+            color: #721c24;
+        }
+        .key-point-type-mandatory {
+            background-color: #fff3cd;
+            color: #856404;
+        }
+        .key-point-type-metric {
+            background-color: #d1ecf1;
+            color: #0c5460;
+        }
+        .key-point-type-condition {
+            background-color: #d4edda;
+            color: #155724;
+        }
+        .key-point-importance-high {
+            background-color: #dc3545;
+        }
+        .key-point-importance-medium {
+            background-color: #fd7e14;
+        }
+        .key-point-importance-low {
+            background-color: #28a745;
+        }
+        /* 表格内容样式 */
+        #intelligentKeyPoints table {
+            font-size: 0.95rem;
+        }
+        #intelligentKeyPoints td {
+            vertical-align: middle;
+        }
+        #specContent {
+            height: 200px;
+        }
+        .result-section {
+            display: none;
+        }
+        .metric-item {
+            border-left: 3px solid #17a2b8;
+            padding-left: 10px;
+            margin-bottom: 10px;
+        }
+        .strictness-mandatory {
+            color: #dc3545;
+            font-weight: bold;
+        }
+        .strictness-normal {
+            color: #28a745;
+        }
+        /* 新增：实体解析相关的CSS样式 */
+        .entity-card {
+            margin-top: 10px;
+            background-color: #f8f9fa;
+            border-radius: 5px;
+            box-shadow: 0 1px 3px rgba(0,0,0,0.1);
+        }
+        .entity-name {
+            font-weight: bold;
+            color: #0066cc;
+            cursor: pointer;
+        }
+        .entity-concept {
+            font-style: italic;
+            color: #333;
+            margin-bottom: 8px;
+        }
+        .concept-badge {
+            background-color: #6c757d;
+            color: white;
+            padding: 2px 8px;
+            border-radius: 10px;
+            font-size: 0.85em;
+            margin-right: 5px;
+            margin-bottom: 5px;
+            display: inline-block;
+        }
+        .sentence-explanation {
+            background-color: #f0f4f8;
+            padding: 10px;
+            border-left: 3px solid #0d6efd;
+            font-size: 0.9rem;
+            margin-top: 10px;
+        }
+        .key-concepts-container {
+            display: flex;
+            flex-wrap: wrap;
+            margin-top: 8px;
+        }
+        .concept-type-技术动作 {
+            background-color: #dc3545;
+        }
+        .concept-type-技术参数 {
+            background-color: #0dcaf0;
+        }
+        .concept-type-技术状态 {
+            background-color: #fd7e14;
+        }
+        .concept-type-核心实体 {
+            background-color: #6610f2;
+        }
+        .related-entity {
+            font-size: 0.85em;
+            color: #666;
+        }
+        .related-entity-item {
+            border: 1px solid #dee2e6;
+            border-radius: 4px;
+            padding: 2px 6px;
+            margin-right: 5px;
+            display: inline-block;
+            margin-bottom: 5px;
+            background-color: #f8f9fa;
+        }
+        /* 应用建议样式 */
+        #suggestionsContainer .list-group-item {
+            transition: all 0.3s ease;
+            margin-bottom: 8px;
+            border-radius: 4px;
+        }
+        #suggestionsContainer .list-group-item:hover {
+            transform: translateX(5px);
+            box-shadow: 0 2px 5px rgba(0,0,0,0.1);
+        }
+        #suggestionsContainer .badge {
+            font-size: 0.8rem;
+            padding: 4px 8px;
+            margin-right: 10px;
+        }
+    </style>
+</head>
+<body>
+    <div class="container mt-4">
+        <h1 class="mb-4 text-center">规范深度解析 <small class="text-muted">NLP增强版</small></h1>
+        
+        <div class="row">
+            <div class="col-md-12">
+                <div class="card">
+                    <div class="card-header">
+                        <h5>输入规范内容</h5>
+                    </div>
+                    <div class="card-body">
+                        <div class="mb-3">
+                            <label for="entityName" class="form-label">实体名称（可选）</label>
+                            <input type="text" class="form-control" id="entityName" placeholder="输入相关实体名称，例如：阀门、管道等">
+                        </div>
+                        <div class="mb-3">
+                            <label for="specContent" class="form-label">规范内容</label>
+                            <textarea class="form-control" id="specContent" placeholder="粘贴规范内容，例如：'5.1.2.1 阀门体应采用符合标准的耐腐蚀材料，且耐压强度不低于1.5MPa。'"></textarea>
+                        </div>
+                        <button id="analyzeBtn" class="btn btn-primary">分析规范</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <!-- 分析结果区域 -->
+        <div class="row result-section" id="resultSection">
+            <!-- 左侧分析摘要 -->
+            <div class="col-md-6">
+                <div class="card">
+                    <div class="card-header bg-primary text-white">
+                        <h5>规范解析摘要</h5>
+                    </div>
+                    <div class="card-body">
+                        <p><strong>规范类型：</strong> <span id="specType"></span></p>
+                        <p><strong>严格程度：</strong> <span id="strictnessLevel"></span></p>
+                        <p><strong>适用范围：</strong> <span id="applicationScope"></span></p>
+                        <hr>
+                        <h6>规范简述：</h6>
+                        <p id="simplifiedContent" class="alert alert-info"></p>
+                        <h6>关键点：</h6>
+                        <ul id="keyPoints" class="list-group mb-3">
+                        </ul>
+                    </div>
+                </div>
+                
+                <!-- 新增：智能重点解析卡片 -->
+                <div class="card">
+                    <div class="card-header bg-primary text-white">
+                        <h5>智能重点解析</h5>
+                    </div>
+                    <div class="card-body">
+                        <div id="intelligentKeyPoints" class="mb-3">
+                            <!-- 重点解析内容将动态加载 -->
+                        </div>
+                    </div>
+                </div>
+                
+                <!-- 新增：应用建议选项卡 -->
+                <div class="card">
+                    <div class="card-header bg-success text-white">
+                        <h5>应用建议</h5>
+                    </div>
+                    <div class="card-body">
+                        <div id="suggestionsContainer" class="mb-3">
+                            <!-- 应用建议内容将动态加载 -->
+                            <div class="text-center" id="suggestionsLoading" style="display:none;">
+                                <div class="spinner-border text-success" role="status">
+                                    <span class="visually-hidden">加载中...</span>
+                                </div>
+                                <p class="mt-2">正在生成应用建议...</p>
+                            </div>
+                            <div id="suggestionsContent"></div>
+                            <div class="mt-3 text-center">
+                                <button id="testSuggestBtn" class="btn btn-sm btn-outline-success">手动获取应用建议</button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="card">
+                    <div class="card-header bg-success text-white">
+                        <h5>关键词与技术实体</h5>
+                    </div>
+                    <div class="card-body">
+                        <h6>关键词：</h6>
+                        <div id="keywordsContainer"></div>
+                        <hr>
+                        <h6>技术实体：</h6>
+                        <div id="technicalEntitiesContainer"></div>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- 右侧详细分析 -->
+            <div class="col-md-6">
+                <div class="card">
+                    <div class="card-header bg-info text-white">
+                        <h5>技术指标分析</h5>
+                    </div>
+                    <div class="card-body">
+                        <div id="metricsContainer"></div>
+                    </div>
+                </div>
+                
+                <div class="card">
+                    <div class="card-header bg-warning text-dark">
+                        <h5>约束条件分析</h5>
+                    </div>
+                    <div class="card-body">
+                        <h6>主要约束：</h6>
+                        <div id="constraintsContainer"></div>
+                        <hr>
+                        <h6>条件语句：</h6>
+                        <div id="conditionsContainer"></div>
+                    </div>
+                </div>
+                
+                <div class="card">
+                    <div class="card-header bg-secondary text-white">
+                        <h5>规范全文（高亮关键内容）</h5>
+                    </div>
+                    <div class="card-body">
+                        <p id="highlightedContent" class="border p-3"></p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.1.3/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/echarts@5.4.0/dist/echarts.min.js"></script>
+    <script>
+        document.getElementById('analyzeBtn').addEventListener('click', function() {
+            const content = document.getElementById('specContent').value;
+            const entity = document.getElementById('entityName').value;
+            
+            if (!content) {
+                alert('请输入规范内容');
+                return;
+            }
+            
+            // 显示加载状态
+            this.innerHTML = '<span class="spinner-border spinner-border-sm" role="status" aria-hidden="true"></span> 分析中...';
+            this.disabled = true;
+            
+            // 调用API
+            fetch(`/api/explain?content=${encodeURIComponent(content)}&entity=${encodeURIComponent(entity)}`)
+                .then(response => response.json())
+                .then(data => {
+                    // 恢复按钮状态
+                    document.getElementById('analyzeBtn').innerHTML = '分析规范';
+                    document.getElementById('analyzeBtn').disabled = false;
+                    
+                    if (data.success) {
+                        displayResults(data);
+                    } else {
+                        alert('分析失败: ' + data.message);
+                    }
+                })
+                .catch(error => {
+                    // 恢复按钮状态
+                    document.getElementById('analyzeBtn').innerHTML = '分析规范';
+                    document.getElementById('analyzeBtn').disabled = false;
+                    
+                    alert('请求失败: ' + error);
+                });
+        });
+        
+        function displayResults(data) {
+            // 调试数据结构
+            analyzeExplanationData(data);
+            
+            // 显示结果区域
+            document.getElementById('resultSection').style.display = 'flex';
+            
+            // 基本信息
+            document.getElementById('specType').textContent = data.explanation.spec_type;
+            
+            // 严格程度显示
+            const strictnessEl = document.getElementById('strictnessLevel');
+            strictnessEl.textContent = data.explanation.strictness_level;
+            if (data.explanation.strictness_level === '强制要求') {
+                strictnessEl.className = 'strictness-mandatory';
+            } else {
+                strictnessEl.className = 'strictness-normal';
+            }
+            
+            document.getElementById('applicationScope').textContent = data.explanation.application_scope;
+            document.getElementById('simplifiedContent').textContent = data.explanation.simplified;
+            
+            // 关键点
+            const keyPointsEl = document.getElementById('keyPoints');
+            keyPointsEl.innerHTML = '';
+            data.explanation.key_points.forEach(point => {
+                const li = document.createElement('li');
+                li.className = 'list-group-item';
+                li.textContent = point;
+                keyPointsEl.appendChild(li);
+            });
+            
+            // 关键词
+            const keywordsContainer = document.getElementById('keywordsContainer');
+            keywordsContainer.innerHTML = '';
+            data.keywords.forEach(keyword => {
+                const badge = document.createElement('span');
+                badge.className = 'badge keyword-badge';
+                badge.textContent = keyword;
+                keywordsContainer.appendChild(badge);
+            });
+            
+            // 技术实体
+            const entitiesContainer = document.getElementById('technicalEntitiesContainer');
+            entitiesContainer.innerHTML = '';
+            data.technical_entities.forEach(entity => {
+                const badge = document.createElement('span');
+                badge.className = 'badge entity-badge';
+                badge.textContent = entity;
+                entitiesContainer.appendChild(badge);
+            });
+            
+            // 新增：处理智能重点解析，包含实体解析
+            const intelligentKeyPointsContainer = document.getElementById('intelligentKeyPoints');
+            intelligentKeyPointsContainer.innerHTML = '';
+            
+            if (data.explanation.intelligent_key_points && data.explanation.intelligent_key_points.length > 0) {
+                // 创建显示总数的标题
+                const totalCount = document.createElement('p');
+                totalCount.className = 'text-muted mb-3';
+                totalCount.innerHTML = `共识别到 <strong>${data.explanation.intelligent_key_points.length}</strong> 条重要内容，并进行了实体解析`;
+                intelligentKeyPointsContainer.appendChild(totalCount);
+                
+                // 使用卡片布局展示重点内容
+                data.explanation.intelligent_key_points.forEach(point => {
+                    // 创建卡片容器
+                    const card = document.createElement('div');
+                    card.className = 'card key-point-card mb-4';
+                    
+                    // 根据类型设置卡片边框颜色和标签样式
+                    let typeClass = 'key-point-type';
+                    let borderColor = '#007bff'; // 默认蓝色
+                    
+                    switch(point.type) {
+                        case '禁止性规定':
+                            typeClass += ' key-point-type-prohibit';
+                            borderColor = '#dc3545'; // 红色
+                            break;
+                        case '强制性要求':
+                            typeClass += ' key-point-type-mandatory';
+                            borderColor = '#fd7e14'; // 橙色
+                            break;
+                        case '指标要求':
+                            typeClass += ' key-point-type-metric';
+                            borderColor = '#0dcaf0'; // 青色
+                            break;
+                        case '条件规定':
+                            typeClass += ' key-point-type-condition';
+                            borderColor = '#20c997'; // 绿色
+                            break;
+                    }
+                    
+                    // 设置卡片边框颜色
+                    card.style.borderLeft = `5px solid ${borderColor}`;
+                    
+                    // 确定重要度等级
+                    let importanceClass = 'key-point-importance-medium';
+                    if (point.importance >= 15) {
+                        importanceClass = 'key-point-importance-high';
+                    } else if (point.importance < 10) {
+                        importanceClass = 'key-point-importance-low';
+                    }
+                    
+                    // 卡片头部内容：类型标签和重要度
+                    let cardHeader = `
+                        <div class="card-body">
+                            <div class="d-flex justify-content-between align-items-center mb-2">
+                                <span class="${typeClass}">${point.type}</span>
+                                <div class="d-flex align-items-center">
+                                    <small class="text-muted me-2">重要度:</small>
+                                    <div class="progress" style="width: 100px">
+                                        <div class="progress-bar ${importanceClass}" role="progressbar" 
+                                            style="width: ${Math.min(100, point.importance * 5)}%;" 
+                                            aria-valuenow="${point.importance}" 
+                                            aria-valuemin="0" aria-valuemax="20">
+                                            ${point.importance.toFixed(1)}
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                            <p class="card-text mb-3">${point.content}</p>
+                    `;
+                    
+                    // 如果存在实体解析数据，添加实体解析部分
+                    let entityAnalysisContent = '';
+                    if (point.entity_analysis) {
+                        const analysis = point.entity_analysis;
+                        
+                        // 添加句子整体解析
+                        if (analysis.explanation) {
+                            entityAnalysisContent += `
+                                <div class="sentence-explanation">
+                                    <strong>句子分析：</strong> ${analysis.explanation}
+                                </div>
+                            `;
+                        }
+                        
+                        // 添加关键概念
+                        if (analysis.key_concepts && analysis.key_concepts.length > 0) {
+                            entityAnalysisContent += `
+                                <div class="mt-3">
+                                    <strong>关键概念：</strong>
+                                    <div class="key-concepts-container">
+                            `;
+                            
+                            analysis.key_concepts.forEach(concept => {
+                                entityAnalysisContent += `
+                                    <span class="concept-badge concept-type-${concept.type}">${concept.concept}
+                                    <small>(${concept.type})</small></span>
+                                `;
+                            });
+                            
+                            entityAnalysisContent += `
+                                    </div>
+                                </div>
+                            `;
+                        }
+                        
+                        // 添加实体解释
+                        if (analysis.entities && analysis.entities.length > 0) {
+                            entityAnalysisContent += `
+                                <div class="mt-3">
+                                    <strong>实体解析：</strong>
+                                    <div class="accordion mt-2" id="entityAccordion${intelligentKeyPointsContainer.children.length}">
+                            `;
+                            
+                            analysis.entities.forEach((entity, index) => {
+                                const entityId = `entity-${intelligentKeyPointsContainer.children.length}-${index}`;
+                                entityAnalysisContent += `
+                                    <div class="card entity-card mb-2">
+                                        <div class="card-header p-2" id="heading${entityId}">
+                                            <h2 class="mb-0">
+                                                <button class="btn btn-link btn-sm text-decoration-none entity-name collapsed" type="button" 
+                                                        onclick="toggleEntityDetails('collapse${entityId}', this)">
+                                                    <span class="entity-name-text">${entity.name}</span>
+                                                </button>
+                                            </h2>
+                                        </div>
+                                        <div id="collapse${entityId}" class="collapse" 
+                                             aria-labelledby="heading${entityId}">
+                                            <div class="card-body p-3">
+                                                <div class="entity-concept">${entity.concept || '无概念解释'}</div>
+                                                <div class="entity-debug d-none">
+                                                    <small>调试信息:</small>
+                                                    <pre>${JSON.stringify(entity, null, 2)}</pre>
+                                                </div>
+                                `;
+                                
+                                // 如果有相关实体，显示它们
+                                if (entity.related_entities && entity.related_entities.length > 0) {
+                                    entityAnalysisContent += `
+                                        <div class="related-entity">
+                                            <small>相关实体：</small>
+                                            <div class="mt-1">
+                                    `;
+                                    
+                                    entity.related_entities.forEach(related => {
+                                        entityAnalysisContent += `
+                                            <span class="related-entity-item">
+                                                ${related.name} <small>(${related.relation || '关联'})</small>
+                                            </span>
+                                        `;
+                                    });
+                                    
+                                    entityAnalysisContent += `
+                                            </div>
+                                        </div>
+                                    `;
+                                }
+                                
+                                entityAnalysisContent += `
+                                            </div>
+                                        </div>
+                                    </div>
+                                `;
+                            });
+                            
+                            entityAnalysisContent += `
+                                    </div>
+                                </div>
+                            `;
+                        }
+                    }
+                    
+                    // 组合卡片内容
+                    const cardContent = cardHeader + entityAnalysisContent + '</div>';
+                    card.innerHTML = cardContent;
+                    
+                    intelligentKeyPointsContainer.appendChild(card);
+                });
+                
+                // 在添加所有卡片后，初始化实体名称折叠功能
+                setTimeout(() => {
+                    initEntityCollapse();
+                }, 100); // 短暂延迟确保DOM已更新
+            } else {
+                intelligentKeyPointsContainer.innerHTML = '<div class="alert alert-info">未能提取规范重点</div>';
+            }
+            
+            // 使用jQuery简化的初始化实体折叠功能
+            function initEntityCollapse() {
+                console.log("初始化实体折叠功能...");
+                
+                // 使用jQuery绑定全新的点击事件
+                $('.entity-name').off('click').on('click', function(e) {
+                    e.preventDefault();
+                    console.log("实体按钮被点击:", $(this).text().trim());
+                    
+                    // 获取目标ID
+                    const targetId = $(this).data('bs-target');
+                    console.log("目标元素ID:", targetId);
+                    
+                    // 简单地切换显示/隐藏
+                    $(targetId).toggleClass('show');
+                    
+                    // 切换箭头方向
+                    $(this).toggleClass('collapsed');
+                });
+                
+                // 添加调试信息
+                console.log(`已初始化 ${$('.entity-name').length} 个实体卡片`);
+            }
+            
+            // 指标分析
+            const metricsContainer = document.getElementById('metricsContainer');
+            metricsContainer.innerHTML = '';
+            if (data.explanation.key_metrics && data.explanation.key_metrics.length > 0) {
+                data.explanation.key_metrics.forEach(metric => {
+                    const div = document.createElement('div');
+                    div.className = 'metric-item';
+                    
+                    if (metric.name) {
+                        div.innerHTML = `<strong>${metric.name}：</strong> ${metric.description}`;
+                    } else if (metric.value && metric.unit) {
+                        div.innerHTML = `<strong>${metric.value} ${metric.unit}：</strong> ${metric.context}`;
+                    }
+                    
+                    metricsContainer.appendChild(div);
+                });
+            } else {
+                metricsContainer.innerHTML = '<p>未识别到关键指标</p>';
+            }
+            
+            // 约束条件
+            const constraintsContainer = document.getElementById('constraintsContainer');
+            constraintsContainer.innerHTML = '';
+            if (data.explanation.key_constraints && data.explanation.key_constraints.length > 0) {
+                data.explanation.key_constraints.forEach(constraint => {
+                    const div = document.createElement('div');
+                    div.className = 'alert alert-danger constraint-alert';
+                    div.textContent = constraint;
+                    constraintsContainer.appendChild(div);
+                });
+            } else {
+                constraintsContainer.innerHTML = '<p>未识别到明确约束</p>';
+            }
+            
+            // 条件语句
+            const conditionsContainer = document.getElementById('conditionsContainer');
+            conditionsContainer.innerHTML = '';
+            if (data.conditions && data.conditions.length > 0) {
+                data.conditions.forEach(condition => {
+                    const div = document.createElement('div');
+                    div.className = 'alert alert-warning';
+                    div.textContent = condition;
+                    conditionsContainer.appendChild(div);
+                });
+            } else {
+                conditionsContainer.innerHTML = '<p>未识别到条件语句</p>';
+            }
+            
+            // 高亮内容
+            document.getElementById('highlightedContent').innerHTML = 
+                data.explanation.highlighted.replace(/【([^】]+)】/g, '<span class="highlight">$1</span>');
+                
+            // 获取应用建议
+            const entityName = document.getElementById('entityName').value;
+            if (entityName) {
+                // 显示加载状态
+                document.getElementById('suggestionsLoading').style.display = 'block';
+                document.getElementById('suggestionsContent').innerHTML = '';
+                
+                // 调用API获取应用建议
+                fetch(`/api/suggest?entity=${encodeURIComponent(entityName)}`)
+                    .then(response => response.json())
+                    .then(res => {
+                        // 隐藏加载状态
+                        document.getElementById('suggestionsLoading').style.display = 'none';
+                        
+                        if (res.success) {
+                            const suggestionsContent = document.getElementById('suggestionsContent');
+                            
+                            if (res.suggestions && res.suggestions.length > 0) {
+                                // 创建建议列表
+                                const list = document.createElement('ul');
+                                list.className = 'list-group';
+                                
+                                res.suggestions.forEach(suggestion => {
+                                    const item = document.createElement('li');
+                                    item.className = 'list-group-item';
+                                    item.style.borderLeft = `4px solid ${suggestion.color || '#28a745'}`;
+                                    
+                                    const typeSpan = document.createElement('span');
+                                    typeSpan.className = 'badge bg-secondary me-2';
+                                    typeSpan.textContent = suggestion.type || '建议';
+                                    
+                                    const contentSpan = document.createElement('span');
+                                    contentSpan.textContent = suggestion.content;
+                                    
+                                    item.appendChild(typeSpan);
+                                    item.appendChild(contentSpan);
+                                    list.appendChild(item);
+                                });
+                                
+                                suggestionsContent.appendChild(list);
+                            } else {
+                                suggestionsContent.innerHTML = '<div class="alert alert-info">未找到相关应用建议</div>';
+                            }
+                        } else {
+                            document.getElementById('suggestionsContent').innerHTML = 
+                                `<div class="alert alert-danger">获取应用建议失败: ${res.message || '未知错误'}</div>`;
+                        }
+                    })
+                    .catch(error => {
+                        document.getElementById('suggestionsLoading').style.display = 'none';
+                        document.getElementById('suggestionsContent').innerHTML = 
+                            `<div class="alert alert-danger">请求失败: ${error}</div>`;
+                    });
+            } else {
+                document.getElementById('suggestionsContent').innerHTML = 
+                    '<div class="alert alert-warning">请输入实体名称以获取应用建议</div>';
+            }
+        }
+        
+        // 添加调试功能，显示或隐藏调试信息的函数
+        function toggleDebugInfo() {
+            const debugElements = document.querySelectorAll('.entity-debug');
+            debugElements.forEach(el => {
+                el.classList.toggle('d-none');
+            });
+        }
+        
+        // 在页面加载后添加调试按钮
+        document.addEventListener('DOMContentLoaded', function() {
+            const debugButton = document.createElement('button');
+            debugButton.textContent = '切换调试信息';
+            debugButton.className = 'btn btn-sm btn-outline-secondary position-fixed';
+            debugButton.style.bottom = '10px';
+            debugButton.style.right = '10px';
+            debugButton.style.zIndex = '1000';
+            debugButton.onclick = toggleDebugInfo;
+            document.body.appendChild(debugButton);
+            
+            // 初始页面加载时可能没有entity-name元素
+            // 我们会在动态创建元素后重新绑定
+            
+            // 绑定测试应用建议按钮事件
+            document.getElementById('testSuggestBtn').addEventListener('click', function() {
+                const entityName = document.getElementById('entityName').value;
+                if (!entityName) {
+                    alert('请先输入实体名称');
+                    return;
+                }
+                
+                // 显示加载状态
+                document.getElementById('suggestionsLoading').style.display = 'block';
+                document.getElementById('suggestionsContent').innerHTML = '';
+                
+                console.log("手动触发应用建议请求:", entityName);
+                
+                // 调用API获取应用建议
+                fetch(`/api/suggest?entity=${encodeURIComponent(entityName)}`)
+                    .then(response => response.json())
+                    .then(res => {
+                        console.log("应用建议响应:", res);
+                        
+                        // 隐藏加载状态
+                        document.getElementById('suggestionsLoading').style.display = 'none';
+                        
+                        if (res.success) {
+                            const suggestionsContent = document.getElementById('suggestionsContent');
+                            
+                            if (res.suggestions && res.suggestions.length > 0) {
+                                // 创建建议列表
+                                const list = document.createElement('ul');
+                                list.className = 'list-group';
+                                
+                                res.suggestions.forEach(suggestion => {
+                                    const item = document.createElement('li');
+                                    item.className = 'list-group-item';
+                                    item.style.borderLeft = `4px solid ${suggestion.color || '#28a745'}`;
+                                    
+                                    const typeSpan = document.createElement('span');
+                                    typeSpan.className = 'badge bg-secondary me-2';
+                                    typeSpan.textContent = suggestion.type || '建议';
+                                    
+                                    const contentSpan = document.createElement('span');
+                                    contentSpan.textContent = suggestion.content;
+                                    
+                                    item.appendChild(typeSpan);
+                                    item.appendChild(contentSpan);
+                                    list.appendChild(item);
+                                });
+                                
+                                suggestionsContent.appendChild(list);
+                            } else {
+                                suggestionsContent.innerHTML = '<div class="alert alert-info">未找到相关应用建议</div>';
+                            }
+                        } else {
+                            document.getElementById('suggestionsContent').innerHTML = 
+                                `<div class="alert alert-danger">获取应用建议失败: ${res.message || '未知错误'}</div>`;
+                        }
+                    })
+                    .catch(error => {
+                        console.error("应用建议请求错误:", error);
+                        document.getElementById('suggestionsLoading').style.display = 'none';
+                        document.getElementById('suggestionsContent').innerHTML = 
+                            `<div class="alert alert-danger">请求失败: ${error}</div>`;
+                    });
+            });
+        });
+
+        // 在解释生成后，添加数据检查和调试
+        function analyzeExplanationData(data) {
+            console.log("解释数据:", data);
+            
+            // 检查intelligent_key_points数据
+            if (data.explanation && data.explanation.intelligent_key_points) {
+                console.log("智能重点数量:", data.explanation.intelligent_key_points.length);
+                
+                // 检查第一个重点的数据结构
+                if (data.explanation.intelligent_key_points.length > 0) {
+                    const firstPoint = data.explanation.intelligent_key_points[0];
+                    console.log("第一个重点:", firstPoint);
+                    
+                    // 检查实体解析数据
+                    if (firstPoint.entity_analysis) {
+                        console.log("实体解析数据:", firstPoint.entity_analysis);
+                    } else {
+                        console.log("警告: 缺少实体解析数据!");
+                    }
+                }
+            } else {
+                console.log("警告: 缺少智能重点数据!");
+            }
+            
+            // 调试应用建议请求
+            const entityName = document.getElementById('entityName').value;
+            if (entityName) {
+                console.log("将为实体发起应用建议请求:", entityName);
+                console.log("应用建议API URL:", `/api/suggest?entity=${encodeURIComponent(entityName)}`);
+            } else {
+                console.log("未提供实体名称，不会发起应用建议请求");
+            }
+        }
+
+        // 添加一个直接的处理函数来切换实体详情的显示/隐藏
+        function toggleEntityDetails(targetId, button) {
+            console.log("切换实体详情:", targetId);
+            
+            // 找到目标元素
+            const targetElement = document.getElementById(targetId);
+            if (targetElement) {
+                // 切换显示状态
+                targetElement.classList.toggle('show');
+                
+                // 切换按钮状态
+                button.classList.toggle('collapsed');
+            } else {
+                console.warn("未找到目标元素:", targetId);
+            }
+        }
+    </script>
+</body>
+</html> 

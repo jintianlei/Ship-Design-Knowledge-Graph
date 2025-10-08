@@ -1,0 +1,417 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <title>船舶设计规范知识图谱构建与运用</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+    <script src="https://cdn.jsdelivr.net/npm/jquery@3.7.1/dist/jquery.min.js"></script>
+    <script src="https://unpkg.com/cytoscape@3.26.0/dist/cytoscape.min.js"></script>
+    <link rel="stylesheet" href="https://code.jquery.com/ui/1.13.2/themes/base/jquery-ui.css">
+    <script src="https://code.jquery.com/ui/1.13.2/jquery-ui.min.js"></script>
+    <style>
+        .tab-container {
+            margin: 20px 0;
+            border: 1px solid #ccc;
+            background: #f9f9f9;
+            padding: 10px;
+        }
+        .tab-header {
+            display: flex;
+            border-bottom: 1px solid #ccc;
+            margin-bottom: 10px;
+        }
+        .tab {
+            padding: 8px 15px;
+            cursor: pointer;
+            border: 1px solid transparent;
+            border-bottom: none;
+            margin-right: 5px;
+        }
+        .tab.active {
+            background: #fff;
+            border-color: #ccc;
+            border-bottom-color: #fff;
+            margin-bottom: -1px;
+        }
+        .tab-content {
+            display: none;
+            padding: 10px;
+        }
+        .tab-content.active {
+            display: block;
+        }
+        .suggestion-item {
+            margin-bottom: 15px;
+            padding: 10px;
+            border-left: 4px solid #487eb0;
+            background: #f0f8ff;
+        }
+        .suggestion-type {
+            font-weight: bold;
+            color: #487eb0;
+            margin-bottom: 5px;
+        }
+        pre {
+            white-space: pre-wrap;
+            background: #f5f5f5;
+            padding: 10px;
+            border-radius: 5px;
+            font-family: monospace;
+        }
+        .path-item {
+            cursor: pointer;
+            padding: 5px;
+            margin: 5px 0;
+            background: #f5f5f5;
+            border-radius: 3px;
+        }
+        .path-item:hover {
+            background: #e0e0e0;
+        }
+    </style>
+</head>
+<body>
+    <div id="toolbar">
+        <input type="text" id="searchInput" placeholder="输入实体名查询...">
+        <button id="searchBtn">查询</button>
+        <button id="showAllBtn">显示全图</button>
+        <button id="importBtn">重新导入数据</button>
+        <div id="stats">节点数: --  关系数: --</div>
+    </div>
+    
+    <div class="tab-container">
+        <div class="tab-header">
+            <div class="tab active" data-tab="inference-tab">路径推理</div>
+            <div class="tab" data-tab="spec-tab">规范信息</div>
+            <div class="tab" data-tab="explain-tab">规范解释</div>
+            <div class="tab" data-tab="suggest-tab">应用建议</div>
+        </div>
+        
+        <div id="inference-tab" class="tab-content active">
+            <h3>路径推理</h3>
+            <input type="text" id="sourceEntity" placeholder="源实体">
+            <input type="text" id="targetEntity" placeholder="目标实体">
+            <input type="number" id="maxPathLength" value="3" min="1" max="5" placeholder="最大路径长度">
+            <button id="findPathBtn">查找路径</button>
+            <div id="path-results"></div>
+        </div>
+        
+        <div id="spec-tab" class="tab-content">
+            <h3>规范信息</h3>
+            <div id="spec-results">请先查询实体，规范信息将显示在这里。</div>
+        </div>
+        
+        <div id="explain-tab" class="tab-content">
+            <h3>规范解释</h3>
+            <div>
+                <p>选择规范条目进行解释：</p>
+                <select id="spec-selector">
+                    <option value="">-- 请先查询实体 --</option>
+                </select>
+                <button id="explainBtn">解释规范</button>
+            </div>
+            <div id="explanation-result" style="margin-top: 15px;">
+                <p>规范解释将显示在这里。</p>
+            </div>
+        </div>
+        
+        <div id="suggest-tab" class="tab-content">
+            <h3>应用建议</h3>
+            <div>
+                <p>获取实体的应用建议：</p>
+                <input type="text" id="suggestEntity" placeholder="输入实体名">
+                <button id="suggestBtn">获取建议</button>
+            </div>
+            <div id="suggestion-results" style="margin-top: 15px;">
+                <p>应用建议将显示在这里。</p>
+            </div>
+        </div>
+    </div>
+
+    <div id="cy"></div>
+
+    <script>
+        let cy = cytoscape({
+            container: document.getElementById('cy'),
+            style: [
+                { 
+                    selector: 'node', 
+                    style: { 
+                        'label': 'data(name)', 
+                        'background-color': '#487eb0', 
+                        'color': '#fff', 
+                        'text-valign': 'center', 
+                        'text-halign': 'center', 
+                        'font-size': 14, 
+                        'width': 30, 
+                        'height': 30,
+                        'text-wrap': 'wrap',
+                        'text-max-width': '80px'
+                    } 
+                },
+                { 
+                    selector: 'edge', 
+                    style: { 
+                        'label': 'data(label)', 
+                        'width': 2, 
+                        'line-color': '#7f8fa6', 
+                        'target-arrow-color': '#7f8fa6', 
+                        'target-arrow-shape': 'triangle', 
+                        'curve-style': 'bezier', 
+                        'font-size': 12,
+                        'text-rotation': 'autorotate'
+                    } 
+                },
+                { 
+                    selector: '.highlight', 
+                    style: { 
+                        'background-color': '#ffd700', 
+                        'line-color': '#ffd700', 
+                        'target-arrow-color': '#ffd700',
+                        'text-outline-color': '#ffd700',
+                        'text-outline-width': 2
+                    } 
+                }
+            ],
+            layout: { 
+                name: 'cose', 
+                animate: true, 
+                randomize: true, 
+                nodeRepulsion: 4500, 
+                idealEdgeLength: 50, 
+                edgeElasticity: 0.45,
+                gravity: 0.25,
+                numIter: 2500
+            }
+        });
+
+        // 标签切换功能
+        $('.tab').click(function() {
+            $('.tab').removeClass('active');
+            $(this).addClass('active');
+            
+            const tabId = $(this).data('tab');
+            $('.tab-content').removeClass('active');
+            $(`#${tabId}`).addClass('active');
+        });
+
+        function renderGraph(data) {
+            cy.elements().remove();
+            cy.add(data.nodes.map(n => ({ data: n })));
+            cy.add(data.edges.map(e => ({ data: e })));
+            cy.layout({ 
+                name: 'cose', 
+                animate: true, 
+                randomize: true, 
+                nodeRepulsion: 4500, 
+                idealEdgeLength: 50, 
+                edgeElasticity: 0.45,
+                gravity: 0.25,
+                numIter: 2500
+            }).run();
+        }
+
+        function updateStats() {
+            $.get('/stats', function(res) {
+                $('#stats').text(`节点数: ${res.node_count}  关系数: ${res.rel_count}`);
+            });
+        }
+
+        function loadGraph() {
+            $.get('/graph', function(res) {
+                renderGraph(res);
+                updateStats();
+            });
+        }
+
+        function highlightPath(path) {
+            // 清除之前的高亮
+            cy.elements().removeClass('highlight');
+            
+            // 高亮路径上的节点和边
+            path.nodes.forEach(nodeName => {
+                cy.nodes(`[name = "${nodeName}"]`).addClass('highlight');
+            });
+            
+            // 高亮路径上的边
+            for (let i = 0; i < path.relationships.length; i++) {
+                const source = path.nodes[i];
+                const target = path.nodes[i + 1];
+                cy.edges(`[source = "${source}"][target = "${target}"]`).addClass('highlight');
+            }
+
+            // 聚焦到高亮的元素
+            cy.fit(cy.elements('.highlight'), 50);
+        }
+
+        $('#findPathBtn').click(function() {
+            const source = $('#sourceEntity').val().trim();
+            const target = $('#targetEntity').val().trim();
+            const maxLength = $('#maxPathLength').val();
+            
+            if (!source || !target) {
+                alert('请输入源实体和目标实体');
+                return;
+            }
+            
+            $.get('/inference/path', { source, target, max_length: maxLength }, function(res) {
+                if (res.status === 'success') {
+                    const results = $('#path-results');
+                    results.empty();
+                    
+                    if (res.paths.length === 0) {
+                        results.append('<div class="path-item">未找到路径</div>');
+                        return;
+                    }
+                    
+                    res.paths.forEach((path, index) => {
+                        const pathText = path.nodes.join(' → ');
+                        const pathItem = $(`<div class="path-item">路径 ${index + 1}: ${pathText}</div>`);
+                        pathItem.click(() => highlightPath(path));
+                        results.append(pathItem);
+                    });
+                } else {
+                    alert('查询失败：' + res.message);
+                }
+            });
+        });
+
+        $('#showAllBtn').click(function() {
+            loadGraph();
+        });
+
+        let currentSpecResults = [];
+
+        $('#searchBtn').click(function() {
+            let name = $('#searchInput').val().trim();
+            if (!name) { alert('请输入实体名'); return; }
+            $.get('/search', { name }, function(res) {
+                renderGraph(res);
+            });
+            
+            // 查询规范信息
+            $.get('/spec', { name }, function(res) {
+                const panel = $('#spec-results');
+                panel.empty();
+                $('#spec-selector').empty().append('<option value="">-- 选择规范条目 --</option>');
+                
+                if (res.status === 'success') {
+                    currentSpecResults = res.specs;
+                    res.specs.forEach(function(item, idx) {
+                        panel.append(`<div style='margin-bottom:10px;'><b>${item.规范}</b> [${item.条目}]<br>${item.句子}</div>`);
+                        $('#spec-selector').append(`<option value="${idx}">${item.规范} [${item.条目}]</option>`);
+                    });
+                    
+                    // 自动切换到规范信息标签
+                    $('.tab[data-tab="spec-tab"]').click();
+                } else {
+                    panel.text(res.msg || '未找到规范信息');
+                }
+            });
+            
+            // 同时获取应用建议
+            $('#suggestEntity').val(name);
+            $('#suggestBtn').click();
+        });
+
+        $('#explainBtn').click(function() {
+            const selectedIdx = $('#spec-selector').val();
+            if (!selectedIdx) {
+                alert('请先选择一个规范条目');
+                return;
+            }
+            
+            const selectedSpec = currentSpecResults[selectedIdx];
+            if (!selectedSpec) {
+                alert('无法获取所选规范条目');
+                return;
+            }
+            
+            $.get('/explain', { 
+                content: selectedSpec.句子 
+            }, function(res) {
+                if (res.status === 'success') {
+                    $('#explanation-result').html(`<pre>${res.explanation}</pre>`);
+                } else {
+                    $('#explanation-result').html(`<p>解释失败: ${res.msg}</p>`);
+                }
+            });
+        });
+
+        $('#suggestBtn').click(function() {
+            const entity = $('#suggestEntity').val().trim();
+            if (!entity) {
+                alert('请输入实体名称');
+                return;
+            }
+            
+            $.get('/suggest', { entity }, function(res) {
+                const resultsDiv = $('#suggestion-results');
+                resultsDiv.empty();
+                
+                if (res.status === 'success') {
+                    if (res.suggestions.length === 0) {
+                        resultsDiv.html('<p>未能生成应用建议</p>');
+                        return;
+                    }
+                    
+                    resultsDiv.append(`<p>为 <b>${res.entity}</b> 生成了 ${res.suggestions.length} 条应用建议：</p>`);
+                    
+                    res.suggestions.forEach(function(suggestion) {
+                        resultsDiv.append(`
+                            <div class="suggestion-item" style="border-left-color: ${suggestion.color || '#3498db'}">
+                                <div class="suggestion-type" style="color: ${suggestion.color || '#3498db'}">${suggestion.type}</div>
+                                <div>${suggestion.content}</div>
+                            </div>
+                        `);
+                    });
+                    
+                    // 自动切换到应用建议标签
+                    $('.tab[data-tab="suggest-tab"]').click();
+                } else {
+                    resultsDiv.html(`<p>获取建议失败: ${res.msg}</p>`);
+                }
+            });
+        });
+
+        $('#importBtn').click(function() {
+            if (!confirm('确定要重新导入数据吗？这将清空现有图谱。')) return;
+            $.post('/import', function(res) {
+                if (res.status === 'success') {
+                    alert('导入成功！');
+                    loadGraph();
+                } else {
+                    alert('导入失败：' + res.msg);
+                }
+            });
+        });
+
+        // 回车触发查询
+        $('#searchInput').on('keydown', function(e) {
+            if (e.key === 'Enter') $('#searchBtn').click();
+        });
+
+        $('#suggestEntity').on('keydown', function(e) {
+            if (e.key === 'Enter') $('#suggestBtn').click();
+        });
+
+        let entityNames = [];
+        function setupAutocomplete() {
+            $("#searchInput, #sourceEntity, #targetEntity, #suggestEntity").autocomplete({ source: entityNames });
+        }
+        // 获取实体名并初始化自动补全
+        function fetchEntityNames() {
+            $.get('/entity_names', function(res) {
+                if(res.status === 'success') {
+                    entityNames = res.entities;
+                    setupAutocomplete();
+                }
+            });
+        }
+        $(function() {
+            fetchEntityNames();
+            loadGraph();
+        });
+    </script>
+</body>
+</html> 

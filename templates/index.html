@@ -1,0 +1,1619 @@
+<!DOCTYPE html>
+<html lang="zh">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>船舶规范知识图谱</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.1.3/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+    <!-- 添加ECharts库 -->
+    <script src="https://cdn.jsdelivr.net/npm/echarts@5.4.3/dist/echarts.min.js"></script>
+    <style>
+        :root {
+            --primary-color: #1a5276;
+            --secondary-color: #2980b9;
+            --accent-color: #3498db;
+            --light-color: #ecf0f1;
+            --dark-color: #2c3e50;
+            --success-color: #27ae60;
+            --warning-color: #f39c12;
+            --danger-color: #e74c3c;
+            --background-color: #f5f7fa;
+            --card-bg: #ffffff;
+            --border-radius: 8px;
+            --box-shadow: 0 4px 15px rgba(0, 0, 0, 0.1);
+            --transition: all 0.3s ease;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background-color: var(--background-color);
+            color: var(--dark-color);
+            line-height: 1.6;
+        }
+
+        .navbar {
+            background: linear-gradient(135deg, var(--primary-color), var(--secondary-color));
+            box-shadow: 0 2px 15px rgba(0, 0, 0, 0.15);
+        }
+
+        .navbar-brand {
+            color: white !important;
+            font-weight: 600;
+            font-size: 1.5rem;
+            letter-spacing: 0.5px;
+        }
+
+        .card {
+            border: none;
+            border-radius: var(--border-radius);
+            box-shadow: var(--box-shadow);
+            transition: var(--transition);
+            margin-bottom: 1.5rem;
+            background: var(--card-bg);
+            overflow: hidden;
+        }
+
+        .card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 8px 25px rgba(0, 0, 0, 0.15);
+        }
+
+        .card-header {
+            background: linear-gradient(to right, var(--primary-color), var(--secondary-color));
+            color: white;
+            border-radius: var(--border-radius) var(--border-radius) 0 0 !important;
+            padding: 1rem 1.5rem;
+            font-weight: 600;
+        }
+
+        .btn-primary {
+            background: linear-gradient(to right, var(--secondary-color), var(--accent-color));
+            border: none;
+            padding: 0.6rem 1.5rem;
+            border-radius: var(--border-radius);
+            transition: var(--transition);
+            font-weight: 500;
+            letter-spacing: 0.5px;
+            box-shadow: 0 4px 10px rgba(41, 128, 185, 0.2);
+        }
+
+        .btn-primary:hover {
+            background: linear-gradient(to right, var(--accent-color), var(--secondary-color));
+            transform: translateY(-2px);
+            box-shadow: 0 6px 15px rgba(41, 128, 185, 0.3);
+        }
+
+        .form-control {
+            border-radius: var(--border-radius);
+            border: 1px solid #e0e6ed;
+            padding: 0.75rem 1rem;
+            transition: var(--transition);
+            background-color: #f8fafc;
+        }
+
+        .form-control:focus {
+            border-color: var(--accent-color);
+            box-shadow: 0 0 0 3px rgba(52, 152, 219, 0.2);
+            background-color: white;
+        }
+
+        .form-label {
+            font-weight: 500;
+            color: var(--dark-color);
+            margin-bottom: 0.5rem;
+        }
+
+        .result-item {
+            padding: 1.25rem;
+            border-radius: var(--border-radius);
+            margin-bottom: 1rem;
+            transition: var(--transition);
+            border: 1px solid #e0e6ed;
+            background-color: white;
+        }
+
+        .result-item:hover {
+            box-shadow: 0 5px 15px rgba(0, 0, 0, 0.1);
+            border-color: #d0d7de;
+        }
+
+        .result-item h5 {
+            color: var(--primary-color);
+            margin-bottom: 0.75rem;
+            font-weight: 600;
+        }
+
+        .loading {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background-color: rgba(255, 255, 255, 0.8);
+            z-index: 9999;
+        }
+        
+        .loading.active {
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+        }
+
+        .loading i {
+            color: var(--accent-color);
+            font-size: 3rem;
+            animation: spin 1s linear infinite;
+        }
+
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+
+        .badge {
+            padding: 0.5rem 0.75rem;
+            border-radius: 20px;
+            font-weight: 500;
+            font-size: 0.75rem;
+            margin-right: 0.5rem;
+            background-color: var(--accent-color);
+            letter-spacing: 0.5px;
+        }
+        
+        .badge.bg-secondary {
+            background-color: #6c757d !important;
+        }
+        
+        .badge.bg-info {
+            background-color: #17a2b8 !important;
+        }
+
+        .relationship-item {
+            background-color: #f8fafc;
+            padding: 1.25rem;
+            border-radius: var(--border-radius);
+            margin-bottom: 1rem;
+            border: 1px solid #e0e6ed;
+            transition: var(--transition);
+        }
+
+        .relationship-item:hover {
+            box-shadow: 0 5px 15px rgba(0, 0, 0, 0.1);
+        }
+
+        .spec-item {
+            background-color: white;
+            transition: var(--transition);
+            border: 1px solid #e0e6ed !important;
+        }
+
+        .spec-item:hover {
+            box-shadow: 0 5px 15px rgba(0, 0, 0, 0.1);
+            border-color: #d0d7de !important;
+        }
+        
+        .spec-item h5 {
+            color: var(--primary-color);
+            margin-bottom: 0.75rem;
+            font-weight: 600;
+        }
+
+        .tab-content {
+            padding: 1.5rem;
+            background-color: white;
+            border-radius: 0 0 var(--border-radius) var(--border-radius);
+            box-shadow: 0 1px 3px rgba(0, 0, 0, 0.05);
+        }
+
+        .nav-tabs {
+            border-bottom: none;
+        }
+
+        .nav-tabs .nav-link {
+            color: var(--dark-color);
+            border: none;
+            padding: 1rem 1.5rem;
+            transition: var(--transition);
+            font-weight: 500;
+            border-radius: var(--border-radius) var(--border-radius) 0 0;
+            margin-right: 5px;
+        }
+
+        .nav-tabs .nav-link.active {
+            color: var(--primary-color);
+            border-bottom: 3px solid var(--primary-color);
+            background-color: white;
+            font-weight: 600;
+        }
+
+        .nav-tabs .nav-link:hover:not(.active) {
+            background-color: rgba(236, 240, 241, 0.5);
+        }
+
+        .modal-content {
+            border-radius: var(--border-radius);
+            border: none;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.2);
+        }
+
+        .modal-header {
+            background: linear-gradient(to right, var(--primary-color), var(--secondary-color));
+            color: white;
+            border-radius: var(--border-radius) var(--border-radius) 0 0;
+            padding: 1.25rem 1.5rem;
+        }
+
+        .modal-body {
+            padding: 1.5rem;
+        }
+
+        .entity-details-modal .relationship-item {
+            margin-bottom: 1rem;
+            transition: var(--transition);
+        }
+
+        .entity-details-modal .relationship-type {
+            color: var(--secondary-color);
+            font-weight: 600;
+        }
+
+        .entity-details-modal .target-entity {
+            color: var(--primary-color);
+            font-weight: 500;
+        }
+        
+        /* 规范查询结果美化 */
+        #specResults .spec-item {
+            position: relative;
+            border-left: 4px solid var(--accent-color) !important;
+        }
+        
+        #specResults .spec-item .badge.bg-info {
+            background-color: var(--accent-color) !important;
+        }
+        
+        #specResults .spec-item h5 {
+            font-size: 1.1rem;
+            color: var(--primary-color);
+        }
+        
+        #specResults .spec-item p {
+            line-height: 1.6;
+            color: #555;
+        }
+        
+        /* 搜索区域美化 */
+        .search-filters {
+            background-color: #f8fafc;
+            padding: 1.25rem;
+            border-radius: var(--border-radius);
+            margin-bottom: 1.25rem;
+            border: 1px solid #e0e6ed;
+        }
+        
+        /* 弹窗优化 */
+        .btn-close-white {
+            filter: brightness(0) invert(1);
+        }
+
+        /* 为带有border-left的元素添加左侧padding */
+        [class*="border-left-"] {
+            padding-left: 1rem !important;
+        }
+
+        /* 关系图容器样式 */
+        #graphContainer {
+            width: 100%;
+            height: 600px;
+            background-color: #fff;
+            border-radius: var(--border-radius);
+            box-shadow: var(--box-shadow);
+            margin-top: 1.5rem;
+        }
+
+        .graph-controls {
+            margin-bottom: 1rem;
+        }
+
+        .graph-legend {
+            padding: 10px;
+            background-color: rgba(255, 255, 255, 0.8);
+            border-radius: var(--border-radius);
+            position: absolute;
+            top: 10px;
+            right: 10px;
+            z-index: 100;
+            font-size: 0.8rem;
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
+        }
+
+        .graph-legend-item {
+            display: flex;
+            align-items: center;
+            margin-bottom: 5px;
+        }
+
+        .graph-legend-color {
+            width: 12px;
+            height: 12px;
+            margin-right: 5px;
+            border-radius: 2px;
+        }
+
+        /* 确保建议结果只在应用建议选项卡内显示 */
+        #suggestionResults {
+            display: none;
+        }
+        
+        .tab-pane.active #suggestionResults {
+            display: block;
+        }
+    </style>
+</head>
+<body>
+    <div class="container-fluid mt-4 px-4">
+        <div class="row">
+            <div class="col-md-12">
+                <nav class="navbar navbar-expand-lg navbar-dark mb-4">
+                    <div class="container-fluid">
+                        <a class="navbar-brand" href="#">
+                            <i class="fas fa-ship me-2"></i>船舶规范知识图谱
+                        </a>
+                        <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarNav" aria-controls="navbarNav" aria-expanded="false" aria-label="Toggle navigation">
+                            <span class="navbar-toggler-icon"></span>
+                        </button>
+                        <div class="collapse navbar-collapse" id="navbarNav">
+                            <ul class="navbar-nav ms-auto">
+                                <li class="nav-item">
+                                    <a class="nav-link active" href="/">首页</a>
+                                </li>
+                            </ul>
+                        </div>
+                    </div>
+                </nav>
+            </div>
+        </div>
+    </div>
+
+    <div class="container">
+        <div class="row">
+            <div class="col-md-12">
+                <div class="card">
+                    <div class="card-header">
+                        <h5 class="mb-0">
+                            <i class="fas fa-search me-2"></i>知识图谱查询
+                        </h5>
+                    </div>
+                    <div class="card-body">
+                        <div class="search-filters mb-3">
+                            <div class="row">
+                                <div class="col-md-6">
+                                    <div class="form-group">
+                                        <label for="searchType">实体类型</label>
+                                        <select class="form-control" id="searchType">
+                                            <option value="">全部类型</option>
+                                        </select>
+                                    </div>
+                                </div>
+                                <div class="col-md-6">
+                                    <div class="form-group">
+                                        <label for="searchKeyword">关键词</label>
+                                        <input type="text" class="form-control" id="searchKeyword" placeholder="输入关键词搜索...">
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <ul class="nav nav-tabs" id="searchTabs" role="tablist">
+                            <li class="nav-item">
+                                <a class="nav-link active" id="entity-tab" data-bs-toggle="tab" href="#entity" role="tab">
+                                    <i class="fas fa-database me-2"></i>实体查询
+                                </a>
+                            </li>
+                            <li class="nav-item">
+                                <a class="nav-link" id="relationship-tab" data-bs-toggle="tab" href="#relationship" role="tab">
+                                    <i class="fas fa-project-diagram me-2"></i>关系查询
+                                </a>
+                            </li>
+                            <li class="nav-item" role="presentation">
+                                <button class="nav-link" id="specs-tab" data-bs-toggle="tab" data-bs-target="#specs" type="button" role="tab" aria-controls="specs" aria-selected="false">规范查询</button>
+                            </li>
+                            <li class="nav-item" role="presentation">
+                                <button class="nav-link" id="graph-tab" data-bs-toggle="tab" data-bs-target="#graph" type="button" role="tab" aria-controls="graph" aria-selected="false">关系可视化</button>
+                            </li>
+                            <li class="nav-item" role="presentation">
+                                <button class="nav-link" id="explanation-tab" data-bs-toggle="tab" data-bs-target="#explanation" type="button" role="tab" aria-controls="explanation" aria-selected="false">规范解释</button>
+                            </li>
+                            <li class="nav-item" role="presentation">
+                                <button class="nav-link" id="suggestion-tab" data-bs-toggle="tab" data-bs-target="#suggestion" type="button" role="tab" aria-controls="suggestion" aria-selected="false">应用建议</button>
+                            </li>
+                        </ul>
+
+                        <div class="tab-content">
+                            <div class="tab-pane fade show active" id="entity" role="tabpanel">
+                                <div class="d-flex justify-content-between align-items-center mb-3">
+                                    <button class="btn btn-primary" onclick="searchEntities()">
+                                        <i class="fas fa-search me-2"></i>搜索实体
+                                    </button>
+                                </div>
+                                <div id="entityResults"></div>
+                            </div>
+
+                            <div class="tab-pane fade" id="relationship" role="tabpanel">
+                                <div class="row mb-3">
+                                    <div class="col-md-6">
+                                        <div class="form-group">
+                                            <label for="relationshipType">关系类型</label>
+                                            <select class="form-control" id="relationshipType"></select>
+                                        </div>
+                                    </div>
+                                    <div class="col-md-6">
+                                        <div class="form-group">
+                                            <label for="relationshipFilter">筛选条件</label>
+                                            <select class="form-control" id="relationshipFilter">
+                                                <option value="all">全部关系</option>
+                                                <option value="weight">按权重排序</option>
+                                                <option value="recent">最近添加</option>
+                                            </select>
+                                        </div>
+                                    </div>
+                                </div>
+                                <div class="d-flex justify-content-between align-items-center mb-3">
+                                    <button class="btn btn-primary" onclick="searchRelationships()">
+                                        <i class="fas fa-project-diagram me-2"></i>查询关系
+                                    </button>
+                                    <div class="form-check form-switch">
+                                        <input class="form-check-input" type="checkbox" id="showDetails">
+                                        <label class="form-check-label" for="showDetails">显示详细信息</label>
+                                    </div>
+                                </div>
+                                <div id="relationshipResults" class="mt-3"></div>
+                            </div>
+
+                            <div class="tab-pane fade" id="specs" role="tabpanel">
+                                <div class="form-group mb-3">
+                                    <label for="specEntityInput">输入实体名</label>
+                                    <input type="text" class="form-control" id="specEntityInput" placeholder="请输入实体名">
+                                </div>
+                                <button class="btn btn-primary" onclick="searchSpecs()">
+                                    <i class="fas fa-book me-2"></i>查询规范
+                                </button>
+                                <div id="specResults" class="mt-3"></div>
+                            </div>
+
+                            <div class="tab-pane fade" id="graph" role="tabpanel">
+                                <div class="card">
+                                    <div class="card-header">
+                                        <h5 class="mb-0">关系网络可视化</h5>
+                                    </div>
+                                    <div class="card-body">
+                                        <div class="row mb-3">
+                                            <div class="col-md-6">
+                                                <div class="form-group">
+                                                    <label for="graphEntityInput" class="form-label">实体名称</label>
+                                                    <input type="text" class="form-control" id="graphEntityInput" placeholder="输入实体名称">
+                                                </div>
+                                            </div>
+                                            <div class="col-md-3">
+                                                <div class="form-group">
+                                                    <label for="graphDepth" class="form-label">关系深度</label>
+                                                    <select class="form-select" id="graphDepth">
+                                                        <option value="1">1级关系</option>
+                                                        <option value="2" selected>2级关系</option>
+                                                        <option value="3">3级关系</option>
+                                                    </select>
+                                                </div>
+                                            </div>
+                                            <div class="col-md-3 d-flex align-items-end">
+                                                <button class="btn btn-primary w-100" onclick="generateGraph()">
+                                                    <i class="fas fa-project-diagram me-2"></i>生成关系图
+                                                </button>
+                                            </div>
+                                        </div>
+                                        <div class="row mb-3">
+                                            <div class="col-md-3">
+                                                <div class="form-group">
+                                                    <label for="graphLimit" class="form-label">最大节点数</label>
+                                                    <select class="form-select" id="graphLimit">
+                                                        <option value="50">50个</option>
+                                                        <option value="100" selected>100个</option>
+                                                        <option value="150">150个</option>
+                                                        <option value="200">200个</option>
+                                                    </select>
+                                                </div>
+                                            </div>
+                                            <div class="col-md-3">
+                                                <div class="form-group">
+                                                    <label for="graphLayout" class="form-label">布局方式</label>
+                                                    <select class="form-select" id="graphLayout">
+                                                        <option value="force" selected>力导向布局</option>
+                                                        <option value="circular">环形布局</option>
+                                                    </select>
+                                                </div>
+                                            </div>
+                                            <div class="col-md-6">
+                                                <div class="form-check mt-4">
+                                                    <input class="form-check-input" type="checkbox" id="showLabels" checked>
+                                                    <label class="form-check-label" for="showLabels">
+                                                        显示节点标签
+                                                    </label>
+                                                </div>
+                                            </div>
+                                        </div>
+                                        <div class="alert alert-info">
+                                            <i class="fas fa-info-circle me-2"></i>
+                                            <span>输入实体名称并点击"生成关系图"按钮，可视化展示实体间的关系网络。点击节点可查看详情。</span>
+                                        </div>
+                                        <div id="graphContainer"></div>
+                                    </div>
+                                </div>
+                            </div>
+                            
+                            <!-- 规范解释标签页 -->
+                            <div class="tab-pane fade" id="explanation" role="tabpanel">
+                                <div class="card">
+                                    <div class="card-header">
+                                        <h5 class="mb-0"><i class="fas fa-book me-2"></i>规范解释</h5>
+                                    </div>
+                                    <div class="card-body">
+                                        <div class="alert alert-info">
+                                            <i class="fas fa-info-circle me-2"></i>本功能提供规范内容的解析服务，可帮助理解规范内容的关键点和技术实体。
+                                        </div>
+                                        <div class="row mb-3">
+                                            <div class="col-md-12">
+                                                <div class="form-group">
+                                                    <label for="explanationContent" class="form-label">规范内容</label>
+                                                    <textarea class="form-control" id="explanationContent" rows="5" placeholder="请输入或粘贴规范内容，例如：'阀门体应采用符合标准的耐腐蚀材料，且耐压强度不低于1.5MPa。'"></textarea>
+                                                </div>
+                                            </div>
+                                        </div>
+                                        <div class="row mb-3">
+                                            <div class="col-md-6">
+                                                <div class="form-group">
+                                                    <label for="explanationEntity" class="form-label">相关实体（可选）</label>
+                                                    <input type="text" class="form-control" id="explanationEntity" placeholder="输入相关实体名称">
+                                                </div>
+                                            </div>
+                                            <div class="col-md-6 d-flex align-items-end">
+                                                <button class="btn btn-primary w-100" onclick="explainSpec()">
+                                                    <i class="fas fa-magic me-2"></i>生成解释
+                                                </button>
+                                            </div>
+                                        </div>
+                                        
+                                        <!-- 解释结果区域 -->
+                                        <div id="explanationResults" class="mt-4" style="display: none;">
+                                            <!-- 基础解释卡片 -->
+                                            <div class="card mb-4">
+                                                <div class="card-header bg-primary text-white">
+                                                    <h5 class="mb-0">基础解释</h5>
+                                                </div>
+                                                <div class="card-body">
+                                                    <h6>规范简述：</h6>
+                                                    <p id="simplifiedExplanation" class="alert alert-light border py-2 mb-3"></p>
+                                                    
+                                                    <div class="row">
+                                                        <div class="col-md-6">
+                                                            <h6>关键词：</h6>
+                                                            <div id="keywordsList" class="d-flex flex-wrap mb-3"></div>
+                                                        </div>
+                                                        <div class="col-md-6">
+                                                            <h6>技术实体：</h6>
+                                                            <div id="technicalEntitiesList" class="d-flex flex-wrap mb-3"></div>
+                                                        </div>
+                                                    </div>
+                                                    
+                                                    <h6>关键点：</h6>
+                                                    <ul id="keyPointsList" class="list-group mb-3"></ul>
+                                                    
+                                                    <h6>高亮内容：</h6>
+                                                    <p id="highlightedContent" class="border p-3 bg-light"></p>
+                                                </div>
+                                            </div>
+                                                    
+                                                    <!-- 详细分析卡片 -->
+                                                    <div class="card">
+                                                        <div class="card-header bg-success text-white">
+                                                            <h5 class="mb-0">深度分析</h5>
+                                                        </div>
+                                                        <div class="card-body">
+                                                            <div class="row mb-4">
+                                                                <div class="col-md-4">
+                                                                    <h6>规范类型：</h6>
+                                                                    <p id="specType" class="alert alert-info py-2"></p>
+                                                                </div>
+                                                                <div class="col-md-4">
+                                                                    <h6>严格程度：</h6>
+                                                                    <p id="strictnessLevel" class="alert alert-warning py-2"></p>
+                                                                </div>
+                                                                <div class="col-md-4">
+                                                                    <h6>适用范围：</h6>
+                                                                    <p id="applicationScope" class="alert alert-success py-2"></p>
+                                                                </div>
+                                                            </div>
+                                                            
+                                                            <!-- 智能重点解析 -->
+                                                            <h6>智能重点解析：</h6>
+                                                            <div id="intelligentKeyPoints" class="mb-4"></div>
+                                                            
+                                                            <!-- 条件与约束 -->
+                                                            <div class="row mb-4">
+                                                                <div class="col-md-6">
+                                                                    <h6>条件语句：</h6>
+                                                                    <div id="conditionsList"></div>
+                                                                </div>
+                                                                <div class="col-md-6">
+                                                                    <h6>约束条款：</h6>
+                                                                    <div id="constraintsList"></div>
+                                                                </div>
+                                                            </div>
+                                                            
+                                                            <!-- 关键指标 -->
+                                                            <h6>关键指标：</h6>
+                                                            <div id="metricsContainer"></div>
+                                                        </div>
+                                                    </div>
+                                                </div>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                            
+                            <!-- 应用建议标签页 -->
+                            <div class="tab-pane fade" id="suggestion" role="tabpanel">
+                                <div class="card">
+                                    <div class="card-header">
+                                        <h5 class="mb-0">规范应用建议</h5>
+                                    </div>
+                                    <div class="card-body">
+                                        <div class="alert alert-info">
+                                            <i class="fas fa-info-circle me-2"></i>本功能基于规范关系进行推理，为您提供规范应用建议。
+                                        </div>
+                                        <div class="row mb-3">
+                                            <div class="col-md-8">
+                                                <div class="form-group">
+                                                    <label for="suggestionEntity" class="form-label">实体名称</label>
+                                                    <input type="text" class="form-control" id="suggestionEntity" placeholder="输入实体名称">
+                                                </div>
+                                            </div>
+                                            <div class="col-md-4 d-flex align-items-end">
+                                                <button class="btn btn-primary w-100" onclick="getSuggestions()">
+                                                    <i class="fas fa-magic me-2"></i>获取应用建议
+                                                </button>
+                                            </div>
+                                        </div>
+                                        <div id="suggestionResults" class="mt-4"></div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="loading" id="loading">
+        <i class="fas fa-spinner"></i>
+        <p class="mt-2">加载中...</p>
+    </div>
+
+    <!-- 实体详情弹窗 -->
+    <div class="modal fade" id="entityDetailsModal" tabindex="-1" aria-labelledby="entityDetailsModalLabel" aria-hidden="true">
+        <div class="modal-dialog modal-lg">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title" id="entityDetailsModalLabel">
+                        <i class="fas fa-info-circle me-2"></i>实体详情
+                    </h5>
+                    <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+                <div class="modal-body entity-details-modal">
+                    <div id="modalEntityDetails"></div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">关闭</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 无详情提示弹窗 -->
+    <div class="modal fade" id="noDetailsModal" tabindex="-1">
+        <div class="modal-dialog modal-dialog-centered">
+            <div class="modal-content">
+                <div class="modal-header border-0">
+                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body text-center">
+                    <i class="fas fa-info-circle text-primary mb-3" style="font-size: 3rem;"></i>
+                    <h5 class="mb-3">该实体暂无详细信息</h5>
+                    <p class="text-muted">您可以尝试搜索其他相关实体</p>
+                </div>
+                <div class="modal-footer border-0">
+                    <button type="button" class="btn btn-primary" data-bs-dismiss="modal">确定</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.1.3/dist/js/bootstrap.bundle.min.js"></script>
+    <script>
+        // 页面加载完成后执行
+        document.addEventListener('DOMContentLoaded', function() {
+            // 加载关系类型
+            loadRelationshipTypes();
+            
+            // 加载节点类型
+            loadNodeTypes();
+            
+            // 加载实体名称列表用于自动补全
+            loadEntityNames();
+            
+            // 添加选项卡切换事件监听
+            const tabs = document.querySelectorAll('button[data-bs-toggle="tab"], a[data-bs-toggle="tab"]');
+            tabs.forEach(tab => {
+                tab.addEventListener('shown.bs.tab', function (event) {
+                    // 如果不是切换到应用建议选项卡，则清空建议结果
+                    if (event.target.getAttribute('data-bs-target') !== '#suggestion' && 
+                        event.target.getAttribute('href') !== '#suggestion') {
+                        const suggestionResults = document.getElementById('suggestionResults');
+                        if (suggestionResults) {
+                            suggestionResults.innerHTML = '';
+                        }
+                    }
+                });
+            });
+        });
+        
+        // 加载实体名称列表
+        function loadEntityNames() {
+            fetch('/api/entities')
+                .then(response => response.json())
+                .then(data => {
+                    if (data.success) {
+                        setupAutocomplete('specEntityInput', data.entities);
+                        setupAutocomplete('graphEntityInput', data.entities);
+                    }
+                })
+                .catch(error => {
+                    console.error('加载实体名称失败:', error);
+                });
+        }
+        
+        // 设置自动补全
+        function setupAutocomplete(inputId, entities) {
+            const input = document.getElementById(inputId);
+            if (!input) return;
+            
+            // 创建数据列表元素
+            let datalistId = inputId + 'List';
+            let datalist = document.getElementById(datalistId);
+            
+            if (!datalist) {
+                datalist = document.createElement('datalist');
+                datalist.id = datalistId;
+                document.body.appendChild(datalist);
+                
+                // 为输入框添加数据列表引用
+                input.setAttribute('list', datalistId);
+            }
+            
+            // 清空并填充数据列表
+            datalist.innerHTML = '';
+            entities.forEach(entity => {
+                const option = document.createElement('option');
+                option.value = entity;
+                datalist.appendChild(option);
+            });
+        }
+
+        // 加载节点类型
+        function loadNodeTypes() {
+            fetch('/api/node_types')
+                .then(response => response.json())
+                .then(data => {
+                    if (data.success) {
+                        const select = document.getElementById('searchType');
+                        select.innerHTML = '<option value="">所有类型</option>';
+                        data.types.forEach(type => {
+                            const option = document.createElement('option');
+                            option.value = type;
+                            option.textContent = type;
+                            select.appendChild(option);
+                        });
+                    }
+                })
+                .catch(error => {
+                    console.error('加载节点类型失败:', error);
+                });
+        }
+
+        // 加载关系类型
+        function loadRelationshipTypes() {
+            fetch('/api/relationships')
+                .then(response => response.json())
+                .then(data => {
+                    if (data.success) {
+                        const relSelect = document.getElementById('relationshipType');
+                        relSelect.innerHTML = '<option value="">选择关系类型...</option>';
+                        data.relationships.forEach(rel => {
+                            const option = document.createElement('option');
+                            option.value = rel;
+                            option.textContent = rel;
+                            relSelect.appendChild(option);
+                        });
+                    }
+                })
+                .catch(error => {
+                    console.error('加载关系类型失败:', error);
+                });
+        }
+
+        // 搜索实体
+        function searchEntities() {
+            const keyword = document.getElementById('searchKeyword').value;
+            const type = document.getElementById('searchType').value;
+            showLoading();
+
+            fetch(`/api/search?keyword=${encodeURIComponent(keyword)}&type=${encodeURIComponent(type)}`)
+                .then(response => response.json())
+                .then(data => {
+                    hideLoading();
+                    if (data.success) {
+                        displayEntityResults(data.results);
+                    } else {
+                        showError(data.message);
+                    }
+                });
+        }
+
+        // 显示实体搜索结果
+        function displayEntityResults(results) {
+            const container = document.getElementById('entityResults');
+            container.innerHTML = '';
+
+            if (results.length === 0) {
+                container.innerHTML = '<div class="alert alert-info">未找到相关实体</div>';
+                return;
+            }
+
+            results.forEach(result => {
+                const div = document.createElement('div');
+                div.className = 'result-item';
+                div.innerHTML = `
+                    <h5>${result.name}</h5>
+                    <div class="mb-2">
+                        ${result.labels.map(label => `<span class="badge">${label}</span>`).join('')}
+                    </div>
+                    ${result.content ? `<p class="mb-2">${result.content}</p>` : ''}
+                    ${result.description ? `<p class="text-muted">${result.description}</p>` : ''}
+                    <button class="btn btn-sm btn-outline-primary" onclick="showEntityDetails('${result.name}')">
+                        查看详情
+                    </button>
+                `;
+                container.appendChild(div);
+            });
+        }
+
+        // 显示实体详情
+        function showEntityDetails(entityName) {
+            showLoading();
+            fetch(`/api/entity_details?name=${encodeURIComponent(entityName)}`)
+                .then(response => response.json())
+                .then(data => {
+                    hideLoading();
+                    if (data.success) {
+                        const details = data.details;
+                        // 检查实体是否有任何详细信息
+                        const hasDetails = details.content || 
+                                         details.description || 
+                                         (details.relationships && details.relationships.length > 0);
+                        
+                        if (hasDetails) {
+                            displayEntityDetails(details);
+                            // 显示详情弹窗
+                            const modal = new bootstrap.Modal(document.getElementById('entityDetailsModal'));
+                            modal.show();
+                        } else {
+                            // 显示无详情提示弹窗
+                            const modal = new bootstrap.Modal(document.getElementById('noDetailsModal'));
+                            document.querySelector('#noDetailsModal .modal-body').innerHTML = `
+                                <div class="text-center">
+                                    <i class="fas fa-info-circle text-primary mb-3" style="font-size: 3rem;"></i>
+                                    <h5 class="mb-3">该实体暂无详细信息</h5>
+                                    <p class="text-muted">您可以尝试搜索其他相关实体</p>
+                                </div>
+                            `;
+                            modal.show();
+                        }
+                    } else {
+                        // 显示错误提示弹窗
+                        const modal = new bootstrap.Modal(document.getElementById('noDetailsModal'));
+                        document.querySelector('#noDetailsModal .modal-body').innerHTML = `
+                            <div class="text-center">
+                                <i class="fas fa-exclamation-triangle text-warning mb-3" style="font-size: 3rem;"></i>
+                                <h5 class="mb-3">该实体暂无详细信息</h5>
+                                <p class="text-muted">${data.message || '您可以尝试搜索其他实体'}</p>
+                            </div>
+                        `;
+                        modal.show();
+                    }
+                })
+                .catch(error => {
+                    hideLoading();
+                    // 显示错误提示弹窗
+                    const modal = new bootstrap.Modal(document.getElementById('noDetailsModal'));
+                    document.querySelector('#noDetailsModal .modal-body').innerHTML = `
+                        <div class="text-center">
+                            <i class="fas fa-exclamation-triangle text-warning mb-3" style="font-size: 3rem;"></i>
+                            <h5 class="mb-3">该实体暂无详细信息</h5>
+                            <p class="text-muted">您可以尝试搜索其他实体</p>
+                        </div>
+                    `;
+                    modal.show();
+                });
+        }
+
+        // 显示实体详细信息
+        function displayEntityDetails(details) {
+            const container = document.getElementById('modalEntityDetails');
+            container.innerHTML = `
+                <div class="entity-details">
+                    <h4 class="mb-3">${details.name}</h4>
+                    <div class="mb-3">
+                        ${details.labels.map(label => `<span class="badge">${label}</span>`).join('')}
+                    </div>
+                    ${details.content ? `
+                        <div class="mb-4">
+                            <h5 class="mb-2">内容</h5>
+                            <p class="mb-0">${details.content}</p>
+                        </div>
+                    ` : ''}
+                    ${details.description ? `
+                        <div class="mb-4">
+                            <h5 class="mb-2">描述</h5>
+                            <p class="mb-0 text-muted">${details.description}</p>
+                        </div>
+                    ` : ''}
+                    
+                    <h5 class="mt-4 mb-3">相关关系</h5>
+                    <div class="relationship-list">
+                        ${details.relationships && details.relationships.length > 0 ? details.relationships.map(rel => `
+                            <div class="relationship-item">
+                                <div class="d-flex justify-content-between align-items-start">
+                                    <div>
+                                        <span class="relationship-type">${rel.rel}</span>
+                                        <span class="badge ms-2">${rel.targetLabels.join(', ')}</span>
+                                    </div>
+                                    <div class="target-entity">${rel.target}</div>
+                                </div>
+                                ${rel.targetContent ? `
+                                    <div class="mt-2">
+                                        <small class="text-muted">内容：</small>
+                                        <p class="mb-0">${rel.targetContent}</p>
+                                    </div>
+                                ` : ''}
+                            </div>
+                        `).join('') : '<p class="text-muted">暂无相关关系</p>'}
+                    </div>
+                </div>
+            `;
+        }
+
+        // 搜索关系
+        function searchRelationships() {
+            const relType = document.getElementById('relationshipType').value;
+            const filter = document.getElementById('relationshipFilter').value;
+            const keyword = document.getElementById('searchKeyword').value;
+            const showDetails = document.getElementById('showDetails').checked;
+            showLoading();
+
+            fetch(`/api/related_nodes?type=${encodeURIComponent(relType)}&filter=${encodeURIComponent(filter)}&keyword=${encodeURIComponent(keyword)}`)
+                .then(response => response.json())
+                .then(data => {
+                    hideLoading();
+                    if (data.success) {
+                        displayRelationshipResults(data.results);
+                    } else {
+                        showError(data.message);
+                    }
+                });
+        }
+
+        // 显示关系搜索结果
+        function displayRelationshipResults(results) {
+            const container = document.getElementById('relationshipResults');
+            container.innerHTML = '';
+
+            if (results.length === 0) {
+                container.innerHTML = '<div class="alert alert-info">未找到相关关系</div>';
+                return;
+            }
+
+            // 获取筛选条件
+            const filter = document.getElementById('relationshipFilter').value;
+            const showDetails = document.getElementById('showDetails').checked;
+
+            // 根据筛选条件排序
+            if (filter === 'weight') {
+                results.sort((a, b) => (b.weight || 0) - (a.weight || 0));
+            }
+
+            results.forEach(result => {
+                const div = document.createElement('div');
+                div.className = 'relationship-item';
+                div.innerHTML = `
+                    <div class="d-flex justify-content-between align-items-start">
+                        <div class="source-entity">
+                            <h5 class="mb-2">
+                                ${result.source}
+                                <button class="btn btn-sm btn-outline-primary ms-2" onclick="showEntityDetails('${result.source}')">
+                                    <i class="fas fa-info-circle"></i>
+                                </button>
+                            </h5>
+                            <div class="mb-2">
+                                ${result.sourceLabels.map(label => `<span class="badge">${label}</span>`).join('')}
+                            </div>
+                            ${showDetails && result.sourceContent ? `
+                                <div class="entity-content">
+                                    <small class="text-muted">内容：</small>
+                                    <p class="mb-0">${result.sourceContent}</p>
+                                </div>
+                            ` : ''}
+                        </div>
+                        <div class="relationship-info text-center">
+                            <div class="relationship-type mb-2">
+                                <i class="fas fa-arrow-right text-primary"></i>
+                                <span class="ms-2">${result.rel}</span>
+                            </div>
+                            ${result.weight ? `
+                                <div class="relationship-weight">
+                                    <span class="badge bg-info">权重: ${result.weight}</span>
+                                </div>
+                            ` : ''}
+                        </div>
+                        <div class="target-entity">
+                            <h5 class="mb-2">
+                                ${result.target}
+                                <button class="btn btn-sm btn-outline-primary ms-2" onclick="showEntityDetails('${result.target}')">
+                                    <i class="fas fa-info-circle"></i>
+                                </button>
+                            </h5>
+                            <div class="mb-2">
+                                ${result.targetLabels.map(label => `<span class="badge">${label}</span>`).join('')}
+                            </div>
+                            ${showDetails && result.targetContent ? `
+                                <div class="entity-content">
+                                    <small class="text-muted">内容：</small>
+                                    <p class="mb-0">${result.targetContent}</p>
+                                </div>
+                            ` : ''}
+                        </div>
+                    </div>
+                `;
+                container.appendChild(div);
+            });
+        }
+
+        // 搜索规范
+        function searchSpecs() {
+            const entityName = document.getElementById('specEntityInput').value;
+            if (!entityName.trim()) {
+                showError('请输入实体名');
+                return;
+            }
+            showLoading();
+
+            fetch(`/spec?name=${encodeURIComponent(entityName)}`)
+                .then(response => response.json())
+                .then(data => {
+                    hideLoading();
+                    if (data.status === 'success') {
+                        displaySpecResults(data.specs);
+                    } else {
+                        showError(data.msg || '未找到规范信息');
+                    }
+                })
+                .catch(error => {
+                    hideLoading();
+                    showError('查询失败：' + error.message);
+                });
+        }
+
+        // 显示规范搜索结果
+        function displaySpecResults(specs) {
+            const container = document.getElementById('specResults');
+            container.innerHTML = '';
+
+            if (specs.length === 0) {
+                container.innerHTML = '<div class="alert alert-info">未找到相关规范</div>';
+                return;
+            }
+
+            specs.forEach(spec => {
+                const div = document.createElement('div');
+                div.className = 'spec-item mb-3 p-3 border rounded';
+                
+                // 根据direction添加不同的样式和标记
+                let directionClass = '';
+                let directionBadge = '';
+                
+                if (spec.direction === 'outgoing') {
+                    directionClass = 'border-left-primary';
+                    directionBadge = '<span class="badge bg-primary ms-1">实体→其他</span>';
+                } else if (spec.direction === 'incoming') {
+                    directionClass = 'border-left-success';
+                    directionBadge = '<span class="badge bg-success ms-1">其他→实体</span>';
+                } else if (spec.direction === 'fuzzy') {
+                    directionClass = 'border-left-warning';
+                    directionBadge = '<span class="badge bg-warning ms-1">模糊匹配</span>';
+                } else if (spec.direction === 'indirect') {
+                    directionClass = 'border-left-info';
+                    directionBadge = '<span class="badge bg-info ms-1">间接关系</span>';
+                }
+                
+                div.classList.add(directionClass);
+                
+                div.innerHTML = `
+                    <h5 class="text-primary">${spec.规范}</h5>
+                    <div class="mb-2">
+                        <span class="badge bg-secondary">${spec.条目}</span>
+                        ${directionBadge}
+                        ${spec.add_info ? `<span class="badge bg-light text-dark ms-1">${spec.add_info}</span>` : ''}
+                    </div>
+                    <p class="mb-0">${spec.句子}</p>
+                `;
+                div.addEventListener('mouseover', function() {
+                    this.style.transform = 'translateY(-3px)';
+                });
+                div.addEventListener('mouseout', function() {
+                    this.style.transform = 'translateY(0)';
+                });
+                container.appendChild(div);
+            });
+        }
+
+        // 显示加载动画
+        function showLoading() {
+            console.log("显示加载动画");
+            const loader = document.getElementById('loading');
+            if (loader) {
+                loader.classList.add('active');
+                console.log("加载状态类列表:", loader.className);
+            } else {
+                console.error("找不到加载元素(#loading)");
+            }
+        }
+
+        // 隐藏加载动画
+        function hideLoading() {
+            console.log("隐藏加载动画");
+            const loader = document.getElementById('loading');
+            if (loader) {
+                loader.classList.remove('active');
+                console.log("加载状态类列表:", loader.className);
+            } else {
+                console.error("找不到加载元素(#loading)");
+            }
+        }
+
+        // 显示错误信息
+        function showError(message) {
+            const container = document.getElementById('entityResults');
+            container.innerHTML = `<div class="alert alert-danger">${message}</div>`;
+        }
+
+        // 初始化图表
+        let myChart = null;
+        function initChart() {
+            if (myChart !== null) {
+                myChart.dispose();
+            }
+            myChart = echarts.init(document.getElementById('graphContainer'));
+            
+            // 窗口大小变化时，重新调整图表大小
+            window.addEventListener('resize', function() {
+                myChart.resize();
+            });
+        }
+
+        // 生成关系图
+        function generateGraph() {
+            const entityName = document.getElementById('graphEntityInput').value;
+            const depth = document.getElementById('graphDepth').value;
+            const limit = document.getElementById('graphLimit').value;
+            const layout = document.getElementById('graphLayout').value;
+            const showLabels = document.getElementById('showLabels').checked;
+            if (!entityName.trim()) {
+                alert('请输入实体名');
+                return;
+            }
+            
+            showLoading();
+            
+            // 初始化图表
+            initChart();
+            
+            // 获取图数据
+            fetch(`/api/graph_data?name=${encodeURIComponent(entityName)}&depth=${encodeURIComponent(depth)}&limit=${encodeURIComponent(limit)}&layout=${encodeURIComponent(layout)}`)
+                .then(response => response.json())
+                .then(data => {
+                    hideLoading();
+                    
+                    if (!data.success) {
+                        alert(data.message || '获取图数据失败');
+                        return;
+                    }
+                    
+                    renderGraph(data.data, entityName, showLabels);
+                })
+                .catch(error => {
+                    hideLoading();
+                    alert('获取图数据失败：' + error.message);
+                });
+        }
+        
+        // 渲染关系图
+        function renderGraph(graphData, centerNodeName, showLabels) {
+            if (!graphData || !graphData.nodes || graphData.nodes.length === 0) {
+                alert('没有找到相关的关系数据');
+                return;
+            }
+            
+            // 获取布局方式
+            const layout = document.getElementById('graphLayout').value;
+            
+            // 获取所有节点类别
+            const categories = [...new Set(graphData.nodes.map(node => node.category))].map(name => ({
+                name: name
+            }));
+            
+            // 为节点添加类别索引
+            graphData.nodes.forEach(node => {
+                const categoryIndex = categories.findIndex(cat => cat.name === node.category);
+                node.category = categoryIndex;
+                
+                // 根据节点权重设置大小
+                node.symbolSize = node.id === centerNodeName ? 40 : Math.max(20, Math.min(30, 10 + node.value * 5));
+            });
+            
+            // 图表配置
+            const option = {
+                title: {
+                    text: `"${centerNodeName}" 关系网络图`,
+                    subtext: '点击节点可以查看详细信息',
+                    top: 'top',
+                    left: 'center'
+                },
+                tooltip: {
+                    trigger: 'item',
+                    formatter: function(params) {
+                        if (params.dataType === 'node') {
+                            return `<div style="font-weight:bold;margin-bottom:5px;">${params.data.name}</div>
+                                    <div>类型：${categories[params.data.category].name}</div>
+                                    <div>关联数：${params.data.value}</div>`;
+                        } else {
+                            return `<div style="font-weight:bold;margin-bottom:5px;">${params.data.name}</div>
+                                    <div>${params.data.value || '无内容描述'}</div>`;
+                        }
+                    }
+                },
+                legend: {
+                    data: categories.map(a => a.name),
+                    orient: 'vertical',
+                    right: 10,
+                    top: 20,
+                    formatter: name => {
+                        // 如果名称过长，截断显示
+                        return name.length > 10 ? name.substring(0, 10) + '...' : name;
+                    }
+                },
+                animationDuration: 1500,
+                animationEasingUpdate: 'quinticInOut',
+                series: [
+                    {
+                        name: '关系网络',
+                        type: 'graph',
+                        layout: layout,
+                        data: graphData.nodes,
+                        links: graphData.links,
+                        categories: categories,
+                        roam: true,
+                        label: {
+                            show: showLabels,
+                            position: 'right',
+                            formatter: '{b}'
+                        },
+                        // 力导向布局特有配置
+                        force: {
+                            repulsion: 200,
+                            gravity: 0.1,
+                            edgeLength: 120
+                        },
+                        // 环形布局特有配置
+                        circular: {
+                            rotateLabel: true
+                        },
+                        // 边的样式
+                        lineStyle: {
+                            color: 'source',
+                            curveness: layout === 'circular' ? 0.2 : 0.3
+                        },
+                        // 边的标签
+                        edgeLabel: {
+                            show: false,
+                            formatter: '{c}'
+                        },
+                        // 高亮效果
+                        emphasis: {
+                            focus: 'adjacency',
+                            lineStyle: {
+                                width: 4
+                            }
+                        }
+                    }
+                ]
+            };
+            
+            // 设置图表
+            myChart.setOption(option);
+            
+            // 点击节点事件
+            myChart.on('click', function(params) {
+                if (params.dataType === 'node') {
+                    showEntityDetails(params.data.name);
+                }
+            });
+        }
+
+        // 规范解释功能
+        function explainSpec() {
+            const content = document.getElementById('explanationContent').value.trim();
+            const entity = document.getElementById('explanationEntity').value.trim();
+            
+            if (!content) {
+                alert('请输入规范内容');
+                return;
+            }
+            
+            console.log('开始请求规范解释API...');
+            console.log('请求参数:', { content: content, entity: entity });
+            showLoading();
+            
+            // 使用fetch API替代$.ajax，提供更详细的错误处理
+            fetch(`/api/explain?content=${encodeURIComponent(content)}&entity=${encodeURIComponent(entity)}`)
+                .then(response => {
+                    console.log('API响应状态:', response.status);
+                    if (!response.ok) {
+                        throw new Error(`HTTP错误! 状态: ${response.status}`);
+                    }
+                    return response.json();
+                })
+                .then(res => {
+                    console.log('规范解释API返回结果:', res);
+                    hideLoading();
+                    
+                    if (res.success) {
+                        // 显示结果区域
+                        document.getElementById('explanationResults').style.display = 'block';
+                        
+                        // 填充摘要信息
+                        document.getElementById('specType').textContent = res.explanation.spec_type || "通用技术规范";
+                        document.getElementById('strictnessLevel').textContent = res.explanation.strictness_level || "标准";
+                        document.getElementById('applicationScope').textContent = res.explanation.application_scope || "一般适用";
+                        document.getElementById('simplifiedExplanation').textContent = res.explanation.simplified || "";
+                        
+                        // 填充关键词
+                        const keywordsList = document.getElementById('keywordsList');
+                        keywordsList.innerHTML = '';
+                        res.keywords.forEach(function(keyword) {
+                            const badge = document.createElement('span');
+                            badge.className = 'badge bg-primary me-2 mb-2';
+                            badge.textContent = keyword;
+                            keywordsList.appendChild(badge);
+                        });
+                        
+                        // 填充技术实体
+                        const technicalEntitiesList = document.getElementById('technicalEntitiesList');
+                        technicalEntitiesList.innerHTML = '';
+                        res.technical_entities.forEach(function(entity) {
+                            const badge = document.createElement('span');
+                            badge.className = 'badge bg-success me-2 mb-2';
+                            badge.textContent = entity;
+                            technicalEntitiesList.appendChild(badge);
+                        });
+                        
+                        // 填充关键点列表
+                        const keyPointsList = document.getElementById('keyPointsList');
+                        keyPointsList.innerHTML = '';
+                        if (res.explanation.key_points && res.explanation.key_points.length > 0) {
+                            res.explanation.key_points.forEach(function(point) {
+                                const li = document.createElement('li');
+                                li.className = 'list-group-item';
+                                li.textContent = point;
+                                keyPointsList.appendChild(li);
+                            });
+                        } else {
+                            const li = document.createElement('li');
+                            li.className = 'list-group-item text-muted';
+                            li.textContent = "未检测到关键点";
+                            keyPointsList.appendChild(li);
+                        }
+                        
+                        // 填充条件列表
+                        const conditionsList = document.getElementById('conditionsList');
+                        conditionsList.innerHTML = '';
+                        if (res.conditions && res.conditions.length > 0) {
+                            res.conditions.forEach(function(condition) {
+                                const div = document.createElement('div');
+                                div.className = 'alert alert-warning py-2 mb-2';
+                                div.textContent = condition;
+                                conditionsList.appendChild(div);
+                            });
+                        } else {
+                            conditionsList.innerHTML = '<p class="text-muted">未检测到条件语句</p>';
+                        }
+                        
+                        // 填充约束列表
+                        const constraintsList = document.getElementById('constraintsList');
+                        constraintsList.innerHTML = '';
+                        if (res.constraints && res.constraints.length > 0) {
+                            res.constraints.forEach(function(constraint) {
+                                const div = document.createElement('div');
+                                div.className = 'alert alert-danger py-2 mb-2';
+                                div.textContent = constraint;
+                                constraintsList.appendChild(div);
+                            });
+                        } else {
+                            constraintsList.innerHTML = '<p class="text-muted">未检测到约束条款</p>';
+                        }
+                        
+                        // 填充关键指标
+                        const metricsContainer = document.getElementById('metricsContainer');
+                        metricsContainer.innerHTML = '';
+                        if (res.metrics && res.metrics.length > 0) {
+                            res.metrics.forEach(function(metric) {
+                                const div = document.createElement('div');
+                                div.className = 'alert alert-secondary py-2 mb-2';
+                                div.innerHTML = `<strong>${metric.parameter}:</strong> ${metric.value} ${metric.unit || ''} ${metric.description ? `<small class="text-muted">(${metric.description})</small>` : ''}`;
+                                metricsContainer.appendChild(div);
+                            });
+                        } else {
+                            metricsContainer.innerHTML = '<p class="text-muted">未检测到关键指标</p>';
+                        }
+                        
+                        // 填充智能重点解析
+                        const keyPointsContainer = document.getElementById('intelligentKeyPoints');
+                        keyPointsContainer.innerHTML = '';
+                        if (res.key_points && res.key_points.length > 0) {
+                            let keyPointsHtml = '<div class="table-responsive"><table class="table table-hover"><thead><tr>' + 
+                                               '<th>重点类型</th><th>重要度</th><th>内容</th></tr></thead><tbody>';
+                            res.key_points.forEach(function(point, index) {
+                                let importanceClass = '';
+                                if (point.importance >= 20) {
+                                    importanceClass = 'bg-danger text-white';
+                                } else if (point.importance >= 10) {
+                                    importanceClass = 'bg-warning';
+                                } else {
+                                    importanceClass = 'bg-success text-white';
+                                }
+                                
+                                keyPointsHtml += `<tr>
+                                    <td><span class="badge bg-primary">${point.type}</span></td>
+                                    <td><span class="badge ${importanceClass}">${point.importance}</span></td>
+                                    <td>${point.content}</td>
+                                </tr>`;
+                            });
+                            keyPointsHtml += '</tbody></table></div>';
+                            
+                            // 添加实体解析部分
+                            if (res.entity_explanations && res.entity_explanations.length > 0) {
+                                keyPointsHtml += '<h6 class="mt-4">实体概念解析:</h6>';
+                                res.entity_explanations.forEach(function(entity) {
+                                    keyPointsHtml += `<div class="card mt-2">
+                                        <div class="card-body py-2">
+                                            <div><span class="entity-name">${entity.name}</span></div>
+                                            <div class="entity-concept">${entity.explanation}</div>
+                                        </div>
+                                    </div>`;
+                                });
+                            }
+                            
+                            keyPointsContainer.innerHTML = keyPointsHtml;
+                        } else {
+                            keyPointsContainer.innerHTML = '<p class="text-muted">未检测到重点内容</p>';
+                        }
+                        
+                        // 填充高亮内容
+                        document.getElementById('highlightedContent').innerHTML = res.explanation.highlighted.replace(/【(.+?)】/g, '<span class="text-primary fw-bold">$1</span>');
+                    } else {
+                        alert('生成解释失败: ' + res.message);
+                        console.error('API返回错误:', res);
+                    }
+                })
+                .catch(err => {
+                    console.error('规范解释API请求失败:', err);
+                    hideLoading();
+                    alert('请求失败，请稍后再试');
+                });
+        }
+
+        // 获取应用建议
+        function getSuggestions() {
+            const entity = document.getElementById('suggestionEntity').value.trim();
+            
+            if (!entity) {
+                alert('请输入实体名称');
+                return;
+            }
+            
+            console.log('开始请求应用建议API...');
+            console.log('请求参数:', { entity: entity });
+            showLoading();
+            
+            // 使用fetch API替代$.ajax，提供更详细的错误处理
+            fetch(`/api/suggest?entity=${encodeURIComponent(entity)}`)
+                .then(response => {
+                    console.log('API响应状态:', response.status);
+                    if (!response.ok) {
+                        throw new Error(`HTTP错误! 状态: ${response.status}`);
+                    }
+                    return response.json();
+                })
+                .then(res => {
+                    console.log('应用建议API返回结果:', res);
+                    hideLoading();
+                    
+                    if (res.success) {
+                        const suggestionResults = document.getElementById('suggestionResults');
+                        
+                        if (res.suggestions.length === 0) {
+                            suggestionResults.innerHTML = '<div class="alert alert-warning">未找到相关建议</div>';
+                            return;
+                        }
+                        
+                        suggestionResults.innerHTML = '';
+                        
+                        // 创建建议卡片
+                        res.suggestions.forEach(function(suggestion) {
+                            const card = document.createElement('div');
+                            card.className = 'card mb-3';
+                            card.style.borderLeft = `4px solid ${suggestion.color}`;
+                            
+                            const cardBody = document.createElement('div');
+                            cardBody.className = 'card-body';
+                            
+                            const title = document.createElement('h5');
+                            title.className = 'card-title';
+                            title.style.color = suggestion.color;
+                            title.innerHTML = `<i class="fas fa-arrow-right me-2"></i>${suggestion.type}`;
+                            
+                            const content = document.createElement('p');
+                            content.className = 'card-text';
+                            content.textContent = suggestion.content;
+                            
+                            cardBody.appendChild(title);
+                            cardBody.appendChild(content);
+                            card.appendChild(cardBody);
+                            
+                            suggestionResults.appendChild(card);
+                        });
+                    } else {
+                        alert('获取建议失败: ' + res.message);
+                        console.error('API返回错误:', res);
+                    }
+                })
+                .catch(err => {
+                    console.error('应用建议API请求失败:', err);
+                    hideLoading();
+                    alert('请求失败，请稍后再试');
+                });
+        }
+    </script>
+</body>
+</html>
